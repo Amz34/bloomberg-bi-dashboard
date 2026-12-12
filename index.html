@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#00926b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="شامل BI 2026" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>Executive Multi-Sheet BI Dashboard — شامل 2026 (v2.0 Mobile-Ready)</title>
 
   <!-- Reliable CDN Libraries (100% Client-Side Execution — Zero External Data Transmission) -->
@@ -91,7 +96,15 @@
       max-width: 1560px;
       margin: 0 auto;
       padding: 18px 22px 64px;
+      width: 100%;
+      overflow-x: hidden;
     }
+    .upload-banner > *, .sheet-bar, .filter-panel, .table-panel, .insights-panel, .kpi-card {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .dropzone-info, .file-meta-card { min-width: 0; }
+    .dropzone-info h3, .dropzone-info p { word-break: break-word; }
 
     .exec-header {
       display: flex;
@@ -905,6 +918,7 @@
         <button class="btn btn-sm" id="btnExportPDF" title="Export Dashboard as PDF">📄 PDF</button>
         <button class="btn btn-sm" id="btnReload" title="Refresh View">🔄 Refresh</button>
         <button class="btn btn-accent btn-sm" id="btnDownloadHTML" title="Download Standalone HTML App">⬇️ Download HTML App</button>
+        <button class="btn btn-sm" id="btnInstallPWA" title="Install Mobile App (PWA)" style="display:none;">📲 Install App</button>
         <button class="btn btn-sm" id="btnLogout" title="Lock &amp; Sign Out">🔒 Logout</button>
       </div>
     </header>
@@ -960,6 +974,7 @@
       <div class="table-toolbar">
         <div class="section-title" id="uiTableTitle">Interactive Data Explorer</div>
         <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnToggleExplorer" title="Show / Hide Records">📂 Show Records</button>
           <button class="btn btn-sm" id="btnToggleViewMode" title="Switch Table / Mobile Cards">📱 Cards / Table</button>
           <select id="pageSizeSelect" class="btn btn-sm" style="cursor:pointer;">
             <option value="25">25 / page</option>
@@ -970,6 +985,7 @@
         </div>
       </div>
 
+      <div id="explorerBody" style="display:none;">
       <div class="table-wrap" id="desktopTableWrap">
         <table id="dataTable">
           <thead id="tableHead"></thead>
@@ -986,6 +1002,7 @@
           <span id="pageIndicator" style="font-weight:700; padding:0 8px;">1 / 1</span>
           <button class="btn btn-sm" id="btnNextPage">Next ▶</button>
         </div>
+      </div>
       </div>
     </section>
 
@@ -1567,6 +1584,19 @@
         cfBadge.classList.remove('visible');
       }
 
+      const hasActiveQuery = state.activeSheet !== '__ALL__' || f.search.trim() !== '' || f.dropdown1 !== '__ALL__' || f.dropdown2 !== '__ALL__' || f.dropdown3 !== '__ALL__' || f.slicerValues.size > 0 || f.crossFilter !== null || f.dateFrom !== '' || f.dateTo !== '';
+      const expBody = document.getElementById('explorerBody');
+      const expBtn = document.getElementById('btnToggleExplorer');
+      if (expBody && expBtn) {
+        if (hasActiveQuery) {
+          expBody.style.display = 'block';
+          expBtn.textContent = `🔼 Hide Records (${state.filteredRows.length.toLocaleString()})`;
+        } else if (!state.manualExplorerOpen) {
+          expBody.style.display = 'none';
+          expBtn.textContent = `📂 Show Records (${state.filteredRows.length.toLocaleString()})`;
+        }
+      }
+
       renderKPIs();
       renderCharts();
       renderInsights();
@@ -1987,9 +2017,24 @@
       if (!raw) return '—';
       const digits = raw.replace(/[^\d+]/g, '');
       if (digits.length >= 7) {
-        let waNum = digits.replace(/^\+/, '');
-        if (waNum.startsWith('05') && waNum.length === 10) waNum = '966' + waNum.slice(1);
-        return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${escapeHtml(digits)}" style="color:var(--primary);font-weight:700;text-decoration:none;" title="Call ${escapeHtml(raw)}">📞 ${escapeHtml(raw)}</a><a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:0.85em;" title="WhatsApp">💬</a></span>`;
+        let clean = digits.replace(/^\+/, '');
+        let displayNum = raw;
+        let telNum = digits;
+        let waNum = clean;
+        if (clean.startsWith('05') && clean.length === 10) {
+          displayNum = '+966 ' + clean.slice(1);
+          telNum = '+966' + clean.slice(1);
+          waNum = '966' + clean.slice(1);
+        } else if (clean.startsWith('5') && clean.length === 9) {
+          displayNum = '+966 ' + clean;
+          telNum = '+966' + clean;
+          waNum = '966' + clean;
+        } else if (clean.startsWith('9665') && clean.length === 12) {
+          displayNum = '+966 ' + clean.slice(3);
+          telNum = '+' + clean;
+          waNum = clean;
+        }
+        return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${escapeHtml(telNum)}" style="color:var(--primary);font-weight:700;text-decoration:none;" title="Call ${escapeHtml(displayNum)}">📞 ${escapeHtml(displayNum)}</a><a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:0.85em;" title="WhatsApp">💬</a></span>`;
       }
       return escapeHtml(raw);
     }
@@ -2027,7 +2072,7 @@
         mobileWrap.innerHTML = slice.length ? slice.map(r => {
           const title = r[s.nameCol] || r[s.entityCol] || 'Vacant Slot';
           const badge = s.mode === 'housing' ? renderStatusChip(r[s.statusCol]) : `<span class="status-chip chip-active">${escapeHtml(r._Subsheet)}</span>`;
-          const detailCols = cols.filter(c => c !== s.nameCol && c !== s.statusCol).slice(0, 6);
+          const detailCols = [...new Set([...cols.filter(c => c !== s.nameCol && c !== s.statusCol).slice(0, 5), ...(cols.includes('ملاحظات') ? ['ملاحظات'] : [])])];
           return `
             <div class="m-card">
               <div class="m-card-head">
@@ -2257,6 +2302,38 @@
         if (document.getElementById('plotlyTreemap')) Plotly.Plots.resize('plotlyTreemap');
       }, 220);
     });
+
+
+    document.getElementById('btnToggleExplorer').onclick = () => {
+      const expBody = document.getElementById('explorerBody');
+      const isHidden = expBody.style.display === 'none';
+      state.manualExplorerOpen = isHidden;
+      expBody.style.display = isHidden ? 'block' : 'none';
+      document.getElementById('btnToggleExplorer').textContent = isHidden
+        ? `🔼 Hide Records (${state.filteredRows.length.toLocaleString()})`
+        : `📂 Show Records (${state.filteredRows.length.toLocaleString()})`;
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btnInstallPWA');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+    document.getElementById('btnInstallPWA').onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('btnInstallPWA').style.display = 'none';
+      } else {
+        showToast('Tap browser menu (⋮ or Share) → Add to Home Screen.');
+      }
+    };
 
     function unlockDashboard() {
       document.getElementById('loginOverlay').style.display = 'none';

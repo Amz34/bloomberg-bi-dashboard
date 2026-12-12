@@ -1280,7 +1280,7 @@
           entityCol: 'رقم الغرفة',
           nameCol: 'الاسم',
           numericCols: [],
-          allCols: ['_Subsheet', 'رقم الغرفة', 'الاسم', 'الجنسية', 'المهنة', 'الشركة', 'الحالة', 'تاريخ التسكين', 'تاريخ الاخلاء', 'الرقم الوظيفي', 'رقم الهويه'].filter(c => c in rows[0] || c === '_Subsheet')
+          allCols: ['_Subsheet', 'رقم الغرفة', 'الاسم', 'الجنسية', 'المهنة', 'الشركة', 'الحالة', 'تاريخ التسكين', 'تاريخ الاخلاء', 'الرقم الوظيفي', 'رقم الهويه', 'ملاحظات'].filter(c => c in rows[0] || c === '_Subsheet')
         };
       }
 
@@ -1928,6 +1928,18 @@
       `).join('');
     }
 
+    function renderPhoneCell(val) {
+      const raw = String(val || '').trim();
+      if (!raw) return '—';
+      const digits = raw.replace(/[^\d+]/g, '');
+      if (digits.length >= 7) {
+        let waNum = digits.replace(/^\+/, '');
+        if (waNum.startsWith('05') && waNum.length === 10) waNum = '966' + waNum.slice(1);
+        return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${escapeHtml(digits)}" style="color:var(--primary);font-weight:700;text-decoration:none;" title="Call ${escapeHtml(raw)}">📞 ${escapeHtml(raw)}</a><a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:0.85em;" title="WhatsApp">💬</a></span>`;
+      }
+      return escapeHtml(raw);
+    }
+
     function renderStatusChip(val) {
       let cls = 'chip-vacant';
       if (val === 'موجود') cls = 'chip-active';
@@ -1972,7 +1984,7 @@
                 ${detailCols.map(c => `
                   <div class="m-kv">
                     <span>${escapeHtml(c === '_Subsheet' ? 'Subsheet' : c)}</span>
-                    <strong>${escapeHtml(r[c] || '—')}</strong>
+                    <strong>${c === 'ملاحظات' ? renderPhoneCell(r[c]) : escapeHtml(r[c] || '—')}</strong>
                   </div>
                 `).join('')}
               </div>
@@ -2001,6 +2013,7 @@
         document.getElementById('tableBody').innerHTML = slice.map(r => `<tr>${cols.map(c => {
           const val = r[c] || '';
           if (c === s.statusCol && s.mode === 'housing') return `<td>${renderStatusChip(val)}</td>`;
+          if (c === 'ملاحظات') return `<td title="${escapeHtml(val)}">${renderPhoneCell(val)}</td>`;
           return `<td title="${escapeHtml(val)}">${escapeHtml(val || '—')}</td>`;
         }).join('')}</tr>`).join('');
       }

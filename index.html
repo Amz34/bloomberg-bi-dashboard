@@ -904,6 +904,39 @@
       </div>
     </section>
 
+    <section class="table-panel" style="margin-bottom:18px;">
+      <div class="table-toolbar">
+        <div class="section-title" id="uiTableTitle">Interactive Data Explorer</div>
+        <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnToggleViewMode" title="Switch Table / Mobile Cards">📱 Cards / Table</button>
+          <select id="pageSizeSelect" class="btn btn-sm" style="cursor:pointer;">
+            <option value="25">25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="100">100 / page</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btnExportCSV">📥 Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="desktopTableWrap">
+        <table id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="mobile-cards" id="mobileCardsWrap"></div>
+
+      <div class="pagination">
+        <div id="tableStats">Showing 0 of 0 records</div>
+        <div class="page-controls">
+          <button class="btn btn-sm" id="btnPrevPage">◀ Prev</button>
+          <span id="pageIndicator" style="font-weight:700; padding:0 8px;">1 / 1</span>
+          <button class="btn btn-sm" id="btnNextPage">Next ▶</button>
+        </div>
+      </div>
+    </section>
+
     <section class="kpi-grid" id="kpiGrid"></section>
 
     <section class="charts-grid">
@@ -999,39 +1032,6 @@
     <section class="insights-panel">
       <div class="section-title" id="uiInsightsTitle">Automated Executive Insights &amp; Data Quality Diagnostics</div>
       <div class="insights-grid" id="insightsGrid"></div>
-    </section>
-
-    <section class="table-panel">
-      <div class="table-toolbar">
-        <div class="section-title" id="uiTableTitle">Interactive Data Explorer</div>
-        <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap;">
-          <button class="btn btn-sm" id="btnToggleViewMode" title="Switch Table / Mobile Cards">📱 Cards / Table</button>
-          <select id="pageSizeSelect" class="btn btn-sm" style="cursor:pointer;">
-            <option value="25">25 / page</option>
-            <option value="50">50 / page</option>
-            <option value="100">100 / page</option>
-          </select>
-          <button class="btn btn-primary btn-sm" id="btnExportCSV">📥 Export CSV</button>
-        </div>
-      </div>
-
-      <div class="table-wrap" id="desktopTableWrap">
-        <table id="dataTable">
-          <thead id="tableHead"></thead>
-          <tbody id="tableBody"></tbody>
-        </table>
-      </div>
-
-      <div class="mobile-cards" id="mobileCardsWrap"></div>
-
-      <div class="pagination">
-        <div id="tableStats">Showing 0 of 0 records</div>
-        <div class="page-controls">
-          <button class="btn btn-sm" id="btnPrevPage">◀ Prev</button>
-          <span id="pageIndicator" style="font-weight:700; padding:0 8px;">1 / 1</span>
-          <button class="btn btn-sm" id="btnNextPage">Next ▶</button>
-        </div>
-      </div>
     </section>
 
     <footer class="exec-footer">

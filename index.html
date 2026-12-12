@@ -825,12 +825,63 @@
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .m-card-grid { grid-template-columns: 1fr; }
     }
+
+    /* Login Gate Overlay */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #F6FAF8 0%, #FFFFFF 55%, #FEF6E4 100%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 400px; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); padding: 28px 24px; position: relative; overflow: hidden;
+    }
+    .login-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+      background: linear-gradient(90deg, #00926b 0%, #00926b 72%, #F7B733 72%, #F7B733 100%);
+    }
+    .login-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .login-title { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+    .login-sub { font-size: 0.8rem; color: var(--text-secondary); }
+    .login-field { margin-bottom: 14px; }
+    .login-field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 5px; text-transform: uppercase; }
+    .login-field input {
+      width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);
+      font-family: inherit; font-size: 0.92rem; outline: none;
+    }
+    .login-field input:focus { border-color: #00926b; box-shadow: 0 0 0 3px rgba(0,146,107,0.15); }
+    .login-error { color: #D94848; font-size: 0.8rem; font-weight: 700; margin-bottom: 12px; display: none; }
+    .login-btn { width: 100%; min-height: 44px; font-size: 0.92rem; font-weight: 700; }
   </style>
 </head>
 <body>
   <div class="top-brand-ribbon"></div>
 
-  <div class="app-shell" id="dashboardCaptureRoot">
+  <div class="login-overlay" id="loginOverlay">
+    <form class="login-card" id="loginForm" autocomplete="off">
+      <div class="login-head">
+        <div class="brand-emblem">BI<span class="dot"></span></div>
+        <div>
+          <div class="login-title">Executive BI Access</div>
+          <div class="login-sub">شامل 2026 • Sign in to continue</div>
+        </div>
+      </div>
+      <div class="login-field">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" placeholder="Enter username" required autofocus />
+      </div>
+      <div class="login-field">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" placeholder="Enter password" required />
+      </div>
+      <div class="login-error" id="loginError">Invalid username or password.</div>
+      <button type="submit" class="btn btn-primary login-btn">🔐 Sign In</button>
+    </form>
+  </div>
+
+  <div class="app-shell" id="dashboardCaptureRoot" style="display:none;">
     <header class="exec-header">
       <div class="brand-title-wrap">
         <div class="brand-emblem">
@@ -854,6 +905,7 @@
         <button class="btn btn-sm" id="btnExportPDF" title="Export Dashboard as PDF">📄 PDF</button>
         <button class="btn btn-sm" id="btnReload" title="Refresh View">🔄 Refresh</button>
         <button class="btn btn-accent btn-sm" id="btnDownloadHTML" title="Download Standalone HTML App">⬇️ Download HTML App</button>
+        <button class="btn btn-sm" id="btnLogout" title="Lock &amp; Sign Out">🔒 Logout</button>
       </div>
     </header>
 
@@ -2206,11 +2258,41 @@
       }, 220);
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    function unlockDashboard() {
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('dashboardCaptureRoot').style.display = 'block';
       if (window.innerWidth <= 768) {
         document.getElementById('filterBody').classList.add('collapsed');
       }
       loadDefaultThreeSheetWorkbook();
+    }
+
+    document.getElementById('loginForm').onsubmit = e => {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPass').value;
+      if (u === 'murtuza' && p === '112233') {
+        sessionStorage.setItem('bi_auth_ok', '1');
+        document.getElementById('loginError').style.display = 'none';
+        unlockDashboard();
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    };
+
+    document.getElementById('btnLogout').onclick = () => {
+      sessionStorage.removeItem('bi_auth_ok');
+      document.getElementById('dashboardCaptureRoot').style.display = 'none';
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('loginOverlay').style.display = 'flex';
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem('bi_auth_ok') === '1') {
+        unlockDashboard();
+      }
     });
   </script>
 </body>
